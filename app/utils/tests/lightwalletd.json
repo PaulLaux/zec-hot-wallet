@@ -1,0 +1,38 @@
+[
+ {
+  "chain": "test",
+  "method": "GetLightdInfo",
+  "request": "",
+  "reply": "AAAAAQ4KBnYwLjYuMxIQRUNDIExpZ2h0V2FsbGV0RBgBIgR0ZXN0KMCLETIINzcxOTBhZDk435GdAkIoZmU5MmEyNzI0MTAyYWI5ZDY1YTVhYTVlYzlmMjIyNTI5MTFlYjQ0YlIKMjAyNi0xMS0yNVoEcm9vdGDgkZ0CahJ2Ny4xLjArZ2l0LjUzNDU0OWZyDS9aZWJyYTo3LjEuMC96anUxNTdxNDV6OWZ3eTczNDl0NXI3dzRkMHRwbWR6aHc2eHZ1d200dWNxcTgweXNmdGs5d3hyeXJydTBsN3B1eHBkbHVqbmttajVkOWV3emF4ejV4NnNsZmczeHlzNGVnYXl4N3ZyeTU3d2SSAQZ2MC42LjCAAAAAEGdycGMtc3RhdHVzOiAwDQo="
+ },
+ {
+  "chain": "main",
+  "method": "GetAddressUtxos",
+  "request": "0a237431506a4b6437763631674c616d53455a327548766d79474c395a726e596d646e787010001800",
+  "reply": "AAAAAG8KbQog3DT4n/ph4315DtPojuLFIbtVtWsoMcaUwJCJ9iIujzgQjQEaGXapFEA/wEsk35NnKy09et/HD9/LxHdwiKwg1qEBKNSqVzIjdDFQaktkN3Y2MWdMYW1TRVoydUh2bXlHTDlacm5ZbWRueHCAAAAAEGdycGMtc3RhdHVzOiAwDQo="
+ },
+ {
+  "chain": "test",
+  "method": "GetAddressUtxos",
+  "request": "0a23746d4631786a666873537a68793535646d686f727a546e4b6a7448685a6d504b7a747310001800",
+  "reply": "AAAAAACAAAAAEGdycGMtc3RhdHVzOiAwDQo="
+ },
+ {
+  "chain": "test",
+  "method": "GetAddressUtxos",
+  "request": "0a0e6e6f7420616e206164647265737310001800",
+  "reply": "gAAAAJJkYXRlOiBGcmksIDI3IE5vdiAyMDI2IDE4OjMzOjM1IEdNVA0KZ3JwYy1tZXNzYWdlOiBjaGVja1RhZGRyZXNzOiB0cmFuc3BhcmVudCBhZGRyZXNzIG5vdCBhbiBhZGRyZXNzIGNvbnRhaW5zIGludmFsaWQgY2hhcmFjdGVycw0KZ3JwYy1zdGF0dXM6IDMNCg=="
+ },
+ {
+  "chain": "test",
+  "method": "GetTaddressTransactions",
+  "request": "0a23746d4766397a70434b4575794a714c637858316b7434476453346435664d6f4c6b796a120b0a020801120508dc919d02",
+  "reply": "gAAAADVkYXRlOiBGcmksIDI3IE5vdiAyMDI2IDE4OjMzOjM1IEdNVA0KZ3JwYy1zdGF0dXM6IDANCg=="
+ },
+ {
+  "chain": "test",
+  "method": "SendTransaction",
+  "request": "0a050500008000",
+  "reply": "AAAAADII6v//////////ARIlaW8gZXJyb3I6IGZhaWxlZCB0byBmaWxsIHdob2xlIGJ1ZmZlcoAAAAAQZ3JwYy1zdGF0dXM6IDANCg=="
+ }
+]

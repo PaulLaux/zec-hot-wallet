@@ -8,7 +8,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { Table, Grid, Typography, Tag } from 'antd';
 import CurrencyDropdown from 'components/CurrencyDropdown';
-import { fromSats } from 'utils/bitcoin';
+import { fromZats } from 'utils/zcash';
 
 const { Column } = Table;
 const { Text } = Typography;
@@ -27,12 +27,12 @@ const AddrTable = styled(Table)`
   }
 `;
 
-/** Balance in sats (decimal string) in coins, every digit kept; n/a until checked */
-export const formatBalance = (balance) => (balance === false ? 'n/a' : fromSats(balance));
+/** Balance in zats (decimal string) in coins, every digit kept; n/a until checked */
+export const formatBalance = (balance) => (balance === false ? 'n/a' : fromZats(balance));
 
 /** Value of the balance in the chosen currency, rounded to 5 decimals; empty without a rate */
 export const convertBalance = (balance, exchangeRates, convertTo) => {
-  const value = balance === false ? NaN : fromSats(balance) * exchangeRates[convertTo];
+  const value = balance === false ? NaN : fromZats(balance) * exchangeRates[convertTo];
   return Number.isFinite(value) ? String(+value.toFixed(5)) : '';
 };
 
@@ -49,13 +49,11 @@ function AddressTable(props) {
   const currencyDropdownProps = { exchangeRates, onSelectCurrency, convertTo };
   const narrow = !Grid.useBreakpoint().md; // phones: compact cells, short addresses
 
-  const rows = Object.entries(addressMap).map(([address, { balance, unconfirmed, change }]) => ({
+  const rows = Object.entries(addressMap).map(([address, { balance, change }]) => ({
     key: address,
     address,
     change,
     balance: formatBalance(balance),
-    // not in the balance yet: incoming payments (+) or sends (-) not in a block
-    unconfirmed: unconfirmed && unconfirmed !== '0' ? `${formatBalance(unconfirmed)} unconfirmed` : '',
     convert: convertBalance(balance, exchangeRates, convertTo),
   }));
 
@@ -88,7 +86,6 @@ function AddressTable(props) {
         render={(balance, record) => (
           <>
             {balance}<br />
-            {record.unconfirmed && <><Text type="secondary" italic>{record.unconfirmed}</Text><br /></>}
             <Text type="secondary">{record.convert}</Text>
           </>
         )}

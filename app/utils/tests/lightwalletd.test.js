@@ -61,10 +61,10 @@ describe('lightwalletd', () => {
 
   it('tells used addresses, reading only the first transaction', async () => {
     stubFetch();
-    expect(await testnet.used('tmGf9zpCKEuyJqLcxX1kt4GdS4d5fMoLkyj', 4671708)).toBe(false);
+    expect(await testnet.used('tmGf9zpCKEuyJqLcxX1kt4GdS4d5fMoLkyj')).toBe(false);
     const cancel = vi.fn();
     stubFetch(new ReadableStream({ start: (c) => c.enqueue(frame(0, encode([[1, Uint8Array.of(5)]]))), cancel }));
-    expect(await testnet.used('tmF1xjfhsSzhy55dmhorzTnKjtHhZmPKzts', 4671708)).toBe(true); // the stream never ends
+    expect(await testnet.used('tmF1xjfhsSzhy55dmhorzTnKjtHhZmPKzts')).toBe(true); // the stream never ends
     expect(cancel).toHaveBeenCalled();
   });
 

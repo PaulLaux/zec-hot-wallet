@@ -3,7 +3,7 @@
  */
 
 import { createSelector } from 'reselect';
-import { chains } from 'utils/bitcoin';
+import { chains } from 'utils/zcash';
 
 const selectHome = (state) => state.home;
 
@@ -85,13 +85,13 @@ const makeSelectChain = () => createSelector(
   (homeState) => homeState.chain
 );
 
-/** { address1: { balance: satsString / false, unconfirmed: satsString, used: boolean, change: true / absent }, ... } */
+/** { address1: { balance: zatsString / false, used: boolean, change: true / absent }, ... } */
 const makeSelectAddressMap = () => createSelector(
   selectHome,
   (homeState) => homeState.addressList
 );
 
-/** The number of receive addresses after the last used one; an address not checked yet counts as unused */
+/** The number of receive addresses after the last used one; an address without coins seen counts as unused */
 const makeSelectUnusedAtEnd = () => createSelector(
   selectHome,
   ({ addressList }) => {
@@ -119,7 +119,7 @@ const makeSelectExchangeRates = () => createSelector(
   (homeState) => homeState.exchangeRates[chains[homeState.chain]?.coin] || {}
 );
 
-/** Ticker of the shown addresses' coin: 'BTC' */
+/** Ticker of the shown addresses' coin: 'ZEC' */
 const makeSelectCoin = () => createSelector(
   selectHome,
   (homeState) => chains[homeState.chain]?.coin

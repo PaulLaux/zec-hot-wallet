@@ -1,15 +1,15 @@
 /**
- * SeedPaths: an info icon whose tooltip lists the addresses a seed gives in this wallet (chains in utils/bitcoin.js)
+ * SeedPaths: an info icon whose tooltip lists the addresses a seed gives in this wallet (chains in utils/zcash.js)
  */
 import React from 'react';
 import { Tooltip } from 'antd';
 import { InfoCircleOutlined } from '@ant-design/icons';
-import { chains } from 'utils/bitcoin';
+import { chains } from 'utils/zcash';
 
 const paths = (
   <>
-    Native SegWit (BIP-84) accounts:
-    {Object.values(chains).map(({ name, coinType }) => <div key={name}>{`${name}: m/84'/${coinType}'/0'`}</div>)}
+    Transparent P2PKH (BIP-44) accounts:
+    {Object.values(chains).map(({ name, coinType }) => <div key={name}>{`${name}: m/44'/${coinType}'/0'`}</div>)}
     Receive addresses …/0/n, change addresses …/1/n.
   </>
 );

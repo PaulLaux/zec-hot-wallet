@@ -12,7 +12,6 @@ import { createStructuredSelector } from 'reselect';
 import SendFrom from 'components/SendFrom';
 import SendTo from 'components/SendTo';
 import SendAmount from 'components/SendAmount';
-import SendFee from 'components/SendFee';
 import SendConfirmationView from 'components/SendConfirmationView';
 import SendProgress from 'components/SendProgress';
 
@@ -23,7 +22,6 @@ import {
   changeFrom,
   changeAmount,
   changeTo,
-  changeFeeSpeed,
   confirmSendTransaction,
   sendTransaction,
   abortTransaction,
@@ -33,7 +31,6 @@ import {
   makeSelectFrom,
   makeSelectTo,
   makeSelectAmount,
-  makeSelectFeeSpeed,
   makeSelectLocked,
   makeSelectConfirmationLoading,
   makeSelectConfirmationError,
@@ -58,8 +55,6 @@ function Send(props) {
     locked,
     onChangeAmount,
     onChangeTo,
-    feeSpeed,
-    onChangeFeeSpeed,
     confirmationLoading,
     confirmationError,
     confirmationMsg,
@@ -78,7 +73,6 @@ function Send(props) {
   const SendFromProps = { from, addressList, onChangeFrom, locked };
   const SendAmountProps = { amount, onChangeAmount, locked };
   const SendToProps = { to, onChangeTo, locked };
-  const SendFeeProps = { feeSpeed, onChangeFeeSpeed, locked };
 
   const SendConfirmationViewProps = {
     confirmationLoading,
@@ -114,7 +108,6 @@ function Send(props) {
         <SendFrom {...SendFromProps} /> <br />
         <SendAmount {...SendAmountProps} /> {coin}<br /> <br />
         <SendTo {...SendToProps} /> <br />
-        <SendFee {...SendFeeProps} /> <br />
         <Button onClick={onConfirmSendTransaction} disabled={locked} >
           Create transaction
         </Button>
@@ -130,7 +123,6 @@ const mapStateToProps = createStructuredSelector({
   from: makeSelectFrom(),
   to: makeSelectTo(),
   amount: makeSelectAmount(),
-  feeSpeed: makeSelectFeeSpeed(),
   addressList: makeSelectAddressMap(),
   coin: makeSelectCoin(),
 
@@ -160,9 +152,6 @@ function mapDispatchToProps(dispatch) {
     },
     onChangeTo: (evt) => {
       dispatch(changeTo(evt.target.value));
-    },
-    onChangeFeeSpeed: (evt) => {
-      dispatch(changeFeeSpeed(evt.target.value));
     },
     onConfirmSendTransaction: (evt) => {
       if (evt !== undefined && evt.preventDefault) evt.preventDefault();

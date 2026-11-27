@@ -1,29 +1,32 @@
 import { put } from 'redux-saga/effects';
-import * as btc from '@scure/btc-signer';
-import { hex } from '@scure/base';
+import { bech32m, hex } from '@scure/base';
 import { mnemonicToSeedSync } from '@scure/bip39';
 import { message } from 'antd';
-import { loadNetwork, findUsedAddresses, confirmSendTransaction, SendTransaction } from '../saga';
+import { loadNetwork, findUsedAddresses, confirmSendTransaction, SendTransaction, checkBalance } from '../saga';
 import { confirmSendTransactionError, sendTransactionSuccess, sendTransactionError } from 'containers/Send/actions';
 import { CONFIRM_SEND_TRANSACTION_SUCCESS } from 'containers/Send/constants';
-import { setAddresses } from 'containers/HomePage/actions';
-import { buildTx, deriveAddresses } from 'utils/bitcoin';
-import { coinsOf } from 'utils/tests/coins';
+import { changeBalance, setAddresses } from 'containers/HomePage/actions';
+import { buildTx, deriveAddresses, outputScript, parseTx, txid } from 'utils/zcash';
 
 // action creators show antd messages, which need a DOM
 vi.mock('antd', () => ({ message: { success: () => {}, error: () => {}, warning: vi.fn() } }));
 
 const seed = mnemonicToSeedSync('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about');
 // the first two testnet addresses of the seed; only the first is in the wallet
-const [from, to] = ['tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl', 'tb1qd7spv5q28348xl4myc8zmh983w5jx32cjhkn97'];
-const keystore = { addresses: { main: ['bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu'], test: [from] }, change: { main: [], test: [] } };
-const coins = coinsOf(from, [100000n, 546n, 30000n]);
+const [from, to] = ['tmF1xjfhsSzhy55dmhorzTnKjtHhZmPKzts', 'tmV1zYhR2xisn6VWdCNKHpeD4S7L1U1nPH6'];
+const keystore = { addresses: { main: ['t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F'], test: [from] }, change: { main: [], test: [] } };
+const tip = { height: 4671711, branchId: 0x77190ad9 };
+// coins of `address` as lightwalletd.js utxos returns them, in funding transactions 'aa..a1', 'aa..a2', ...
+const coinsOf = (address, values, first = 1) => values.map((value, i) => ({
+  address, txid: `${first + i}`.padStart(64, 'a'), index: i, value: String(value), script: hex.encode(outputScript(address, 'test')), height: 1,
+}));
+const coins = coinsOf(from, [100000, 30000]);
 
 // feeds a generator one value per yield (the first next() starts it); returns the last yielded effect
 const run = (gen, ...values) => [undefined, ...values].map((v) => gen.next(v).value).pop();
 
-// feeds the selected from, amount, to, fee speed and network name; returns the resulting effect
-const confirm = (amount, toAddress = to) => run(confirmSendTransaction(), from, amount, toAddress, 'normal', 'Testnet4');
+// feeds the selected from, amount, to and network name; returns the resulting effect
+const confirm = (amount, toAddress = to) => run(confirmSendTransaction(), from, amount, toAddress, 'Zcash Testnet');
 
 describe('confirmSendTransaction', () => {
   it('rejects zero and amounts with more than 8 decimals', () => {
@@ -31,70 +34,88 @@ describe('confirmSendTransaction', () => {
     expect(confirm('0.000000001')).toEqual(put(confirmSendTransactionError('Amount must be a number with at most 8 decimals')));
   });
 
-  it('needs a network to fetch coins and the fee rate', () => {
+  it('needs a network to fetch coins and the tip', () => {
     expect(confirm('0.001')).toEqual(put(confirmSendTransactionError('Not connected to a network')));
   });
 });
 
-describe('on Testnet4', () => {
-  // connect: the test answers the network check with a height and the scan with nothing found,
-  // so nothing goes to the API
+describe('on Zcash Testnet', () => {
+  // connect: the test answers the network check with the tip and the scan with nothing found, so nothing goes to
+  // the proxy
   let shown;
-  beforeAll(() => { shown = run(loadNetwork({ networkName: 'Testnet4' }), keystore, 160000, undefined, undefined, null); });
+  beforeAll(() => { shown = run(loadNetwork({ networkName: 'Zcash Testnet' }), keystore, tip, undefined, undefined, null); });
+  // the effect after feeding the coins and the tip to a confirmation
+  const confirmWith = (amount, toAddress = to, coinList = coins) => {
+    const gen = confirmSendTransaction();
+    const fetches = run(gen, from, amount, toAddress, 'Zcash Testnet');
+    expect(fetches.payload.map((effect) => effect.payload.args)).toEqual([[[from]], []]); // the coins of from, the tip
+    return gen.next([coinList, tip]).value;
+  };
 
   it('shows the addresses of the test chain', () => {
     expect(shown).toEqual(put(setAddresses(keystore, 'test')));
   });
 
-  it('confirms the amount, network, full addresses and fee', () => {
-    const gen = confirmSendTransaction();
-    const fetches = run(gen, from, '0.0012', to, 'normal', 'Testnet4');
-    expect(fetches.payload.map((effect) => effect.payload.args)).toEqual([[from], ['normal']]);
-    const { action } = gen.next([coins, 2n]).value.payload;
+  it('confirms the amount, network, full addresses, change and fee, from the transaction', () => {
+    const { action } = confirmWith('0.0009').payload;
     expect(action.type).toBe(CONFIRM_SEND_TRANSACTION_SUCCESS);
-    expect(action.msg).toBe(`Send 0.0012 BTC on Testnet4\nFrom: ${from}\nTo: ${to}\nFee: 418 sats (2 sat/vB, 2 coins spent)`);
-    expect(action.psbt).toBe(buildTx(coins, from, to, 120000n, 2n, 'test').psbt);
+    expect(action.msg).toBe([
+      'Send 0.0009 ZEC on Zcash Testnet', `From: ${from}`, `To: ${to}`, `Change: 0.00008 ZEC to ${from}`,
+      'Fee: 0.00002 ZEC (2000 zats, 1 coin spent)', 'Transparent: the amount and both addresses are public.',
+    ].join('\n'));
+    expect(action.unsignedTx).toEqual(buildTx(coins, from, to, 90000n, tip, 'test').tx);
   });
 
-  it('confirms in the coin of the network, and refuses an address of another coin', () => {
-    const [ltcFrom, ltcTo] = ['tltc1q6rz28mcfaxtmd6v789l9rrlrusdprr9pesrjxk', 'tltc1qd7spv5q28348xl4myc8zmh983w5jx32ctl5d4h'];
-    const gen = confirmSendTransaction();
-    run(gen, ltcFrom, '0.0012', ltcTo, 'normal', 'Litecoin Testnet');
-    // the same keys as from and to: the coins of from are also those of ltcFrom
-    expect(gen.next([coins, 2n]).value.payload.action.msg.split('\n')[0]).toBe('Send 0.0012 LTC on Litecoin Testnet');
-    expect(run(confirmSendTransaction(), ltcFrom, '0.001', to, 'normal', 'Litecoin Testnet'))
-      .toEqual(put(confirmSendTransactionError(`Not a Litecoin testnet address: ${to}`)));
+  it('shows a TEX address with its t-address, and no change when nothing is left', () => {
+    const tex = bech32m.encode('textest', bech32m.toWords(outputScript(to, 'test').subarray(3, 23)));
+    const lines = confirmWith('0.00128', tex).payload.action.msg.split('\n');
+    expect(lines.slice(2, 4)).toEqual([`To: ${tex} (${to})`, 'Fee: 0.00002 ZEC (2000 zats, 2 coins spent)']);
   });
 
-  it('refuses a destination on another network', () => {
-    const mainAddress = 'bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g';
-    expect(confirm('0.001', mainAddress)).toEqual(put(confirmSendTransactionError(`Not a Bitcoin testnet address: ${mainAddress}`)));
+  it('refuses shielded, unified and other networks\' addresses before fetching anything', () => {
+    const mainAddress = 't1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F';
+    expect(confirm('0.001', mainAddress)).toEqual(put(confirmSendTransactionError(`Not a Zcash testnet address: ${mainAddress}`)));
+    expect(confirm('0.001', 'utest1abc').payload.action.error).toMatch('Shielded and unified addresses are not supported');
   });
 
-  it('signs exactly the confirmed transaction and broadcasts it', () => {
-    const { psbt } = buildTx(coins, from, to, 120000n, 2n, 'test');
+  it('signs exactly the confirmed transaction, broadcasts it, and spends its coins only once', () => {
+    const { tx } = buildTx(coins, from, to, 120000n, tip, 'test');
     const gen = SendTransaction();
-    // keystore, from, password, psbt, network name, seed
-    const broadcast = run(gen, keystore, from, 'password', psbt, 'Testnet4', seed);
-    const tx = btc.Transaction.fromRaw(hex.decode(broadcast.payload.args[0]));
-    const unsigned = btc.Transaction.fromPSBT(hex.decode(psbt));
-    expect(tx.unsignedTx).toEqual(unsigned.unsignedTx);
-    expect(gen.next(tx.id).value).toEqual(put(sendTransactionSuccess(tx.id)));
+    // keystore, from, password, unsigned tx, network name, seed
+    const broadcast = run(gen, keystore, from, 'password', tx, 'Zcash Testnet', seed);
+    const signed = parseTx(hex.decode(broadcast.payload.args[0]));
+    expect(signed.outputs.map((o) => [String(o.value), hex.encode(o.script)])).toEqual(tx.outputs.map((o) => [o.value, o.script]));
+    expect(signed.inputs.map((i) => hex.encode(i.txid.slice().reverse()))).toEqual(tx.inputs.map((i) => i.txid));
+    const id = txid(signed);
+    expect(gen.next().value).toEqual(put(sendTransactionSuccess(id)));
+    // the coin spent is not offered again while the proxy still lists it
+    expect(confirmWith('0.0012').payload.action.error).toBe('Not enough funds for the amount and the fee');
+    expect(confirmWith('0.0012', to, [...coins, ...coinsOf(from, [200000], 9)]).payload.action.unsignedTx.inputs[0].txid)
+      .toBe('9'.padStart(64, 'a'));
   });
 
   it('signs for a change address of the wallet', () => {
     const [change] = deriveAddresses(seed, 'test', 0, 1, 1);
     const withChange = { ...keystore, change: { ...keystore.change, test: [change] } };
-    const { psbt } = buildTx(coinsOf(change, [100000n]), change, to, 50000n, 2n, 'test');
-    const broadcast = run(SendTransaction(), withChange, change, 'password', psbt, 'Testnet4', seed);
-    const tx = btc.Transaction.fromRaw(hex.decode(broadcast.payload.args[0]));
-    expect(tx.unsignedTx).toEqual(btc.Transaction.fromPSBT(hex.decode(psbt)).unsignedTx);
+    const { tx } = buildTx(coinsOf(change, [100000], 5), change, to, 50000n, tip, 'test');
+    const broadcast = run(SendTransaction(), withChange, change, 'password', tx, 'Zcash Testnet', seed);
+    expect(parseTx(hex.decode(broadcast.payload.args[0])).inputs).toHaveLength(1);
   });
 
   it('signs only for addresses of the wallet', () => {
-    const { psbt } = buildTx(coinsOf(to, [100000n]), to, from, 50000n, 2n, 'test');
-    expect(run(SendTransaction(), keystore, to, 'password', psbt, 'Testnet4', seed))
+    const { tx } = buildTx(coinsOf(to, [100000], 6), to, from, 50000n, tip, 'test');
+    expect(run(SendTransaction(), keystore, to, 'password', tx, 'Zcash Testnet', seed))
       .toEqual(put(sendTransactionError(`Address ${to} is not in this wallet`)));
+  });
+});
+
+describe('checkBalance', () => {
+  it('sums the coins of each address in one request', () => {
+    const gen = checkBalance(from, to);
+    expect(gen.next().value.payload.args).toEqual([[from, to]]);
+    expect(gen.next([...coins, ...coinsOf(from, [5], 7)]).value).toEqual(put(changeBalance(from, '130005', true)));
+    expect(gen.next().value).toEqual(put(changeBalance(to, '0', false)));
+    expect(gen.next().done).toBe(true);
   });
 });
 
@@ -114,8 +135,8 @@ describe('findUsedAddresses', () => {
     while (!step.done) {
       const block = step.value.payload.args[0];
       const branch = change.includes(block[0]) ? 1 : 0;
-      const from = blocks[branch].reduce((sum, size) => sum + size, 0);
-      expect(block).toEqual(branches[branch].slice(from, from + block.length)); // the next addresses, in order
+      const start = blocks[branch].reduce((sum, size) => sum + size, 0);
+      expect(block).toEqual(branches[branch].slice(start, start + block.length)); // the next addresses, in order
       if (branch === 0) expect(blocks[1]).toEqual([]); // receive addresses first
       blocks[branch].push(block.length);
       step = gen.next(usedSet);
@@ -124,37 +145,37 @@ describe('findUsedAddresses', () => {
   };
 
   it('does nothing while the wallet is locked', () => {
-    expect(scan('Signet', false).result).toBe(null);
+    expect(scan('Zcash Testnet, locked', false).result).toBe(null);
   });
 
   it('checks 20 addresses of each branch in one block, and keeps the keystore when none was used', () => {
-    expect(scan('Testnet4', 'password')).toEqual({ result: null, blocks: [[20], [20]] });
+    expect(scan('Zcash Testnet', 'password')).toEqual({ result: null, blocks: [[20], [20]] });
   });
 
   it('adds the addresses up to the last used one, checking until 20 unused ones follow it', () => {
-    const { result, blocks } = scan('Signet', 'password', [[2], []]);
+    const { result, blocks } = scan('Zcash Testnet, one used', 'password', [[2], []]);
     expect(result.addresses).toEqual({ main: keystore.addresses.main, test: addresses.slice(0, 3) });
     expect(result.change).toEqual(keystore.change);
     expect(blocks).toEqual([[20, 3], [20]]);
   });
 
   it('continues past gaps shorter than 20, once per network and wallet', () => {
-    const { result, blocks } = scan('Bitcoin', 'password', [[0, 19, 38], []]);
+    const { result, blocks } = scan('Zcash', 'password', [[0, 19, 38], []]);
     expect(result.addresses.test).toEqual(addresses.slice(0, 39));
     expect(blocks).toEqual([[20, 20, 19], [20]]);
-    expect(scan('Bitcoin', 'password').result).toBe(null); // already checked in this session
+    expect(scan('Zcash', 'password').result).toBe(null); // already checked in this session
     // a wallet restored after Close wallet, in the same tab: checked again
-    expect(scan('Bitcoin', 'password', [[], []], { ...keystore, salt: 'other' }).blocks).toEqual([[20], [20]]);
+    expect(scan('Zcash', 'password', [[], []], { ...keystore, salt: 'other' }).blocks).toEqual([[20], [20]]);
   });
 
   it('adds the change addresses other wallets used, keeping the receive addresses', () => {
-    const { result, blocks } = scan('Testnet4, change', 'password', [[], [1]]);
+    const { result, blocks } = scan('Zcash Testnet, change', 'password', [[], [1]]);
     expect(result.addresses).toEqual(keystore.addresses);
     expect(result.change).toEqual({ main: [], test: change.slice(0, 2) });
     expect(blocks).toEqual([[20], [20, 2]]);
   });
 
-  it('warns when a wallet with a passphrase has no used address on a main network', () => {
+  it('warns when a wallet with a passphrase has no used address on mainnet', () => {
     // the texts of the warnings of a scan that finds no used address (network names: once per session)
     const warnings = (networkName, chain, hasPassphrase) => {
       message.warning.mockClear();
@@ -162,8 +183,8 @@ describe('findUsedAddresses', () => {
       run(findUsedAddresses(networkName, chain, ks), 'password', seed, new Set(), new Set()); // receive, change
       return message.warning.mock.calls.map(([text]) => text);
     };
-    expect(warnings('Litecoin', 'ltc', true)).toEqual(['No used address on Litecoin: if this wallet has coins there, check the passphrase']);
-    expect(warnings('Litecoin Testnet', 'ltctest', true)).toEqual([]);
-    expect(warnings('Litecoin, no passphrase', 'ltc', false)).toEqual([]);
+    expect(warnings('Zcash, passphrase', 'main', true)).toEqual(['No used address on Zcash, passphrase: if this wallet has coins there, check the passphrase']);
+    expect(warnings('Zcash Testnet, passphrase', 'test', true)).toEqual([]);
+    expect(warnings('Zcash, no passphrase', 'main', false)).toEqual([]);
   });
 });

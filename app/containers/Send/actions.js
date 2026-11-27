@@ -7,7 +7,6 @@ import {
   CHANGE_AMOUNT,
   CHANGE_FROM,
   CHANGE_TO,
-  CHANGE_FEE_SPEED,
 
   CONFIRM_SEND_TRANSACTION,
   CONFIRM_SEND_TRANSACTION_SUCCESS,
@@ -21,7 +20,7 @@ import {
 
 /**
  * Update from address
- * @param  {string} address 'bc1q..'
+ * @param  {string} address 't1..'
  *
  * @return {object}    An action object with a type of CHANGE_FROM and address
  */
@@ -50,18 +49,6 @@ export function changeTo(inputAddress) {
 
 
 /**
- * Choose the fee rate: 'slow', 'normal' or 'fast' (see utils/esplora.js)
- *
- * @return {object}    An action object with a type of CHANGE_FEE_SPEED and the speed
- */
-export function changeFeeSpeed(speed) {
-  return {
-    type: CHANGE_FEE_SPEED,
-    speed,
-  };
-}
-
-/**
  * initiate confirmation object
  *
  * @return {object}    An action object with a type of CONFIRM_SEND_TRANSACTION
@@ -74,16 +61,16 @@ export function confirmSendTransaction() {
 
 /**
  * transaction built: the message for the user to check, and the unsigned transaction to sign on send
- * @param  {string} msg amount, network, addresses and fee
- * @param  {string} psbt the unsigned transaction (PSBT, hex)
+ * @param  {string} msg amount, network, addresses, change and fee
+ * @param  {object} unsignedTx the unsigned transaction (utils/zcash.js buildTx, plain JSON)
  *
  * @return {object}    An action object with a type of CONFIRM_SEND_TRANSACTION_SUCCESS
  */
-export function confirmSendTransactionSuccess(msg, psbt) {
+export function confirmSendTransactionSuccess(msg, unsignedTx) {
   return {
     type: CONFIRM_SEND_TRANSACTION_SUCCESS,
     msg,
-    psbt,
+    unsignedTx,
   };
 }
 

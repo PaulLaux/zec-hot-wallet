@@ -51,7 +51,7 @@ function RestoreWalletModal(props) {
         </Button >,
       ]}
     >
-      <Description>12 or 24 words, from this wallet, Ledger Live or Sparrow <SeedPaths /></Description>
+      <Description>12 or 24 words, from this wallet, Zashi, Zingo or Ledger Live <SeedPaths /></Description>
       <Input
         placeholder="Enter seed"
         prefix={<WalletOutlined />}

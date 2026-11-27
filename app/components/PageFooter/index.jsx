@@ -36,7 +36,7 @@ function PageFooter() {
           <a href={github} target="_blank" rel="noopener noreferrer">
             Bitcoin and Litecoin web wallet (GitHub)
           </a><br />
-          Created using: @scure/btc-signer, React, Ant Design...
+          Created using: @noble, @scure, React, Ant Design...
         </Col>
 
         <GreyCol sm={12} xs={24}>

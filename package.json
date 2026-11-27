@@ -28,7 +28,6 @@
     "@scure/base": "2.4.0",
     "@scure/bip32": "2.4.0",
     "@scure/bip39": "2.4.0",
-    "@scure/btc-signer": "2.4.1",
     "antd": "^6.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

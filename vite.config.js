@@ -7,9 +7,9 @@ import { coinGeckoPriceApi } from './app/utils/constants.js';
 const app = path.resolve('app');
 
 // Content Security Policy of the production build: code only from the app, network access only to
-// the Esplora APIs of the networks and CoinGecko.
+// the lightwalletd proxies of the networks and CoinGecko.
 // The dev server goes without: the policy would block its React Refresh script and live-reload socket.
-const servers = new Set([...Object.values(Network).flatMap((n) => n.apis), coinGeckoPriceApi]
+const servers = new Set([...Object.values(Network).map((n) => n.lwd).filter(Boolean), coinGeckoPriceApi]
   .map((url) => new URL(url).origin));
 const csp = [
   "default-src 'self'",
@@ -35,8 +35,9 @@ export default defineConfig({
   resolve: {
     alias: [{ find: /^(components|containers|utils)\//, replacement: `${app}/$1/` }],
   },
-  // The commit and run of a GitHub Actions build, for the footer
-  define: Object.fromEntries(['GITHUB_SHA', 'GITHUB_RUN_ID'].map((v) => [`process.env.${v}`, JSON.stringify(process.env[v] || '')])),
+  // The commit and run of a GitHub Actions build, for the footer; own lightwalletd proxies (Header/network.js)
+  define: Object.fromEntries(['GITHUB_SHA', 'GITHUB_RUN_ID', 'MAINNET_LWD', 'TESTNET_LWD']
+    .map((v) => [`process.env.${v}`, JSON.stringify(process.env[v] || '')])),
   server: { port: 3001, strictPort: true },
   preview: { port: 3001, strictPort: true },
   build: { outDir: '../build', emptyOutDir: true },

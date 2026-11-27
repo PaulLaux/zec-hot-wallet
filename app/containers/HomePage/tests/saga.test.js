@@ -25,7 +25,11 @@ describe('autoLock', () => {
 });
 
 describe('wallet in localStorage', () => {
-  const vault = { salt: '00ff', iv: 'abcd', data: '1234', addresses: { main: ['bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu'], test: ['tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl'] } };
+  const vault = {
+    salt: '00ff', iv: 'abcd', data: '1234',
+    addresses: { main: ['t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F'], test: ['tmF1xjfhsSzhy55dmhorzTnKjtHhZmPKzts'] },
+    change: { main: [], test: [] },
+  };
   let storage;
 
   beforeEach(() => {
@@ -65,13 +69,12 @@ describe('wallet in localStorage', () => {
     expect(storage.getItem(localStorageKey)).toBe(null);
   });
 
-  it('loads a saved wallet; one saved before Litecoin or change addresses gets none of those', () => {
+  it('loads a saved wallet', () => {
     storage.setItem(localStorageKey, JSON.stringify(vault));
     const gen = loadWalletS();
     gen.next();
     gen.next();
-    const loaded = { ...vault, addresses: { ...vault.addresses, ltc: [], ltctest: [] }, change: { main: [], test: [], ltc: [], ltctest: [] } };
-    expect(gen.next(false).value).toEqual(put(generateKeystoreSuccess(loaded, 'test'))); // Testnet4 is the default
+    expect(gen.next(false).value).toEqual(put(generateKeystoreSuccess(vault, 'test'))); // Zcash Testnet is the default
     expect(gen.next().value).toEqual(put(loadNetwork(defaultNetwork)));
     expect(gen.next().value).toEqual(put(loadWalletSuccess()));
   });

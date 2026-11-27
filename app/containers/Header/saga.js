@@ -25,8 +25,7 @@ import {
   makeSelectFrom,
   makeSelectTo,
   makeSelectAmount,
-  makeSelectFeeSpeed,
-  makeSelectPsbt,
+  makeSelectUnsignedTx,
 } from 'containers/Send/selectors';
 import {
   CONFIRM_SEND_TRANSACTION,
@@ -41,8 +40,8 @@ import {
 } from 'utils/constants';
 import { timer } from 'utils/common';
 import { openVault, keyFor } from 'utils/wallet';
-import { chains, deriveAddresses, checkAddress, toSats, fromSats, buildTx, signTx } from 'utils/bitcoin';
-import { connect } from 'utils/esplora';
+import { chains, deriveAddresses, outputScript, toZats, fromZats, buildTx, signTx } from 'utils/zcash';
+import { connect } from 'utils/lightwalletd';
 
 import { makeSelectNetworkName } from './selectors';
 import {
@@ -70,18 +69,26 @@ import {
 
 import Network from './network';
 
-// Esplora client of the connected network (utils/esplora.js), null when offline
+// lightwalletd client of the connected network (utils/lightwalletd.js), null when offline
 let net = null;
+// coins ('<txid>:<index>') spent by this tab's sends: not spent again while the proxy still lists them (until mined)
+const pending = new Set();
+const outpoint = (coin) => `${coin.txid}:${coin.index}`;
 // networks checked for used addresses in this session, per wallet: '<vault salt> <network name>'
 const scanned = new Set();
-const usedAddresses = (addresses) => net.usedAddresses(addresses);
+/** The used ones of `addresses`, as a Set: one request each, one at a time */
+async function usedAddresses(addresses) {
+  const used = new Set();
+  for (const address of addresses) if (await net.used(address)) used.add(address);
+  return used;
+}
 // unused addresses in a row after the last used one that end the restore scan: the gap limit of BIP-44, as in Ledger Live
 export const GAP = 20;
 const longer = (a, b) => (a.length > b.length ? a : b);
 
 /**
- * The addresses of a branch (utils/bitcoin.js) up to its last used one: checks them in blocks, one request each
- * where the API allows (utils/esplora.js usedAddresses), until GAP unused addresses follow the last used one
+ * The addresses of a branch (utils/zcash.js) up to its last used one: checks them in blocks (usedAddresses),
+ * until GAP unused addresses follow the last used one
  */
 function* usedUpTo(seed, chain, branch) {
   const addresses = [];
@@ -152,7 +159,7 @@ export function* loadNetwork(action) {
 
     net = null;
     const newNet = connect(network);
-    const height = yield call([newNet, newNet.height]);
+    const { height } = yield call([newNet, newNet.info]);
     net = newNet;
 
     yield call(timer, 600);
@@ -176,35 +183,38 @@ export function* loadNetwork(action) {
 }
 
 /**
- * Build the transaction: fetch the coins of the source address and the fee rate, select the coins.
- * The user checks the amount, network, full addresses and fee; SendTransaction then signs exactly
- * this transaction.
+ * Build the transaction: fetch the coins of the source address and the chain tip, select the coins. The message
+ * shows the transaction as its bytes say (zcash.js checkTx): amount, network, full addresses, change and fee.
+ * The user checks it; SendTransaction then signs exactly this transaction.
  */
 export function* confirmSendTransaction() {
   try {
     const from = yield select(makeSelectFrom());
     const amount = yield select(makeSelectAmount());
     const to = yield select(makeSelectTo());
-    const feeSpeed = yield select(makeSelectFeeSpeed());
     const networkName = yield select(makeSelectNetworkName());
 
-    const sats = toSats(amount);
+    const zats = toZats(amount);
     if (!net) {
       throw new Error('Not connected to a network');
     }
     const { chain } = Network[networkName];
-    checkAddress(to, chain);
+    outputScript(to, chain); // throws for shielded, unified and other networks' addresses
 
-    const [coins, feeRate] = yield all([call([net, net.coins], from), call([net, net.feeRate], feeSpeed)]);
-    const tx = buildTx(coins, from, to, sats, feeRate, chain);
-
+    const [coins, tip] = yield all([call([net, net.utxos], [from]), call([net, net.info])]);
+    const { tx, outputs: [payment, change], fee, inputs } = buildTx(
+      coins.filter((coin) => !pending.has(outpoint(coin))), from, to, zats, tip, chain
+    );
+    const { coin } = chains[chain];
     const msg = [
-      `Send ${fromSats(sats)} ${chains[chain].coin} on ${networkName}`,
+      `Send ${fromZats(payment.value)} ${coin} on ${networkName}`,
       `From: ${from}`,
-      `To: ${to}`,
-      `Fee: ${tx.fee} sats (${feeRate} sat/vB, ${tx.inputs} ${tx.inputs === 1 ? 'coin' : 'coins'} spent)`,
+      `To: ${to}${to === payment.address ? '' : ` (${payment.address})`}`, // a TEX address: its t-address
+      ...(change ? [`Change: ${fromZats(change.value)} ${coin} to ${change.address}`] : []),
+      `Fee: ${fromZats(fee)} ${coin} (${fee} zats, ${inputs} ${inputs === 1 ? 'coin' : 'coins'} spent)`,
+      'Transparent: the amount and both addresses are public.',
     ].join('\n');
-    yield put(confirmSendTransactionSuccess(msg, tx.psbt));
+    yield put(confirmSendTransactionSuccess(msg, tx));
   } catch (err) {
     yield put(confirmSendTransactionError(err.message));
   }
@@ -218,7 +228,7 @@ export function* SendTransaction() {
     const keystore = yield select(makeSelectKeystore());
     const from = yield select(makeSelectFrom());
     const password = yield select(makeSelectPassword());
-    const psbt = yield select(makeSelectPsbt());
+    const unsignedTx = yield select(makeSelectUnsignedTx());
     const networkName = yield select(makeSelectNetworkName());
 
     if (!password) {
@@ -230,9 +240,11 @@ export function* SendTransaction() {
     if (!net) {
       throw new Error('Not connected to a network');
     }
-    const key = keyFor(keystore, yield call(openVault, keystore, password), Network[networkName].chain, from);
-    const tx = signTx(psbt, key);
-    yield call([net, net.broadcast], tx.hex);
+    const { chain } = Network[networkName];
+    const key = keyFor(keystore, yield call(openVault, keystore, password), chain, from);
+    const tx = signTx(unsignedTx, key, chain);
+    yield call([net, net.send], tx.hex);
+    unsignedTx.inputs.forEach((coin) => pending.add(outpoint(coin)));
 
     yield put(sendTransactionSuccess(tx.id));
   } catch (err) {
@@ -242,18 +254,21 @@ export function* SendTransaction() {
 
 
 /* *************  Polling saga and polling flow for check balances ***************** */
-// Balances are kept as decimal strings (sats): Redux state must be serializable
-export function* checkBalance(address) {
-  const { balance, unconfirmed, used } = yield call([net, net.addressInfo], address);
-  yield put(changeBalance(address, balance, unconfirmed, used));
+/**
+ * Balances in mined blocks of the addresses, in one request: the sum of their coins. Kept as decimal strings
+ * (zats): Redux state must be serializable. An address with coins is used.
+ */
+export function* checkBalance(...addresses) {
+  const coins = yield call([net, net.utxos], addresses);
+  for (const address of addresses) {
+    const balance = coins.filter((coin) => coin.address === address).reduce((sum, coin) => sum + BigInt(coin.value), 0n);
+    yield put(changeBalance(address, String(balance), balance > 0n));
+  }
 }
 
 export function* checkAllBalances() {
   try {
-    const addresses = Object.keys(yield select(makeSelectAddressMap()));
-    for (const address of addresses) {
-      yield call(checkBalance, address);
-    }
+    yield call(checkBalance, ...Object.keys(yield select(makeSelectAddressMap())));
     yield put(checkBalancesSuccess());
   } catch (err) {
     yield put(CheckBalancesError(err.message));
@@ -288,7 +303,7 @@ function* watchPollData() {
 /* ******************************************************************************** */
 
 /**
- * Price of each coin per currency from CoinGecko: { BTC: { usd: 94000.5, eur: 81000.25 }, ... }
+ * Price of each coin per currency from CoinGecko: { ZEC: { usd: 45.5, eur: 39.25 } }
  */
 export function* getRates() {
   try {

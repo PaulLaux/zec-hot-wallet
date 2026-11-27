@@ -1,17 +1,17 @@
 /**
  * HD wallet: a BIP-39 mnemonic and optional passphrase, encrypted with the user's password (PBKDF2 + AES-GCM).
- * Addresses (BIP-84, see chains in utils/bitcoin.js) are stored unencrypted per chain, { main: [...], ltc: [...], ... },
+ * Addresses (BIP-44 P2PKH, see chains in utils/zcash.js) are stored unencrypted per chain, { main: [...], test: [...] },
  * so a locked wallet can still show balances: receive addresses in `addresses`, and in `change` the change addresses
  * other wallets used (found by the restore scan, Header/saga.js); hasPassphrase too, for the scan's warning.
  */
 import { hex } from '@scure/base';
 import { generateMnemonic, mnemonicToSeedSync, validateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
-import { chains, deriveAddresses, privateKey } from 'utils/bitcoin';
+import { chains, deriveAddresses, privateKey } from 'utils/zcash';
 
 const PBKDF2_ITERATIONS = 600000;
 
-export const newMnemonic = () => generateMnemonic(english); // 12 words; restore also takes 24
+export const newMnemonic = () => generateMnemonic(english, 256); // 24 words (Zashi imports only 24); restore also takes 12
 export const isMnemonicValid = (mnemonic) => validateMnemonic(mnemonic, english);
 
 async function aesKey(password, salt) {
@@ -39,10 +39,7 @@ export async function createVault(mnemonic, password, passphrase = '') {
   };
 }
 
-/**
- * The BIP-39 seed of the vault's mnemonic and passphrase; throws if the password is wrong.
- * A vault saved before passphrases holds the mnemonic alone.
- */
+/** The BIP-39 seed of the vault's mnemonic and passphrase; throws if the password is wrong */
 export async function openVault(vault, password) {
   let text;
   try {
@@ -52,7 +49,7 @@ export async function openVault(vault, password) {
   } catch {
     throw new Error('Invalid password');
   }
-  const { mnemonic, passphrase } = text.startsWith('{') ? JSON.parse(text) : { mnemonic: text };
+  const { mnemonic, passphrase } = JSON.parse(text);
   return mnemonicToSeedSync(mnemonic, passphrase);
 }
 

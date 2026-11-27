@@ -240,7 +240,7 @@ const createAddressMap = (keystore, chain) => Object.fromEntries([
 /**
  * The keystore is ready: show its addresses of the chain
  * @param {keystore} keystore The new keystore
- * @param {string} chain a key of chains in utils/bitcoin.js
+ * @param {string} chain a key of chains in utils/zcash.js
  *
  * @return {object}      An action object with a type of GENERATE_KEYSTORE_SUCCESS
  */
@@ -273,18 +273,16 @@ export function generateKeystoreError(error) {
  * Changes the balance of an address; ignored if the address is not in the table
  *
  * @param  {string} address as string
- * @param  {string} balance confirmed, in sats, as a decimal string
- * @param  {string} unconfirmed the change not in a block yet, in sats: negative for pending sends
- * @param  {boolean} used whether the address was ever used
+ * @param  {string} balance in mined blocks, in zats, as a decimal string
+ * @param  {boolean} used whether the address has coins (it stays used once seen so)
  *
- * @return {object} An action object with a type of CHANGE_BALANCE with address and balances
+ * @return {object} An action object with a type of CHANGE_BALANCE with address and balance
  */
-export function changeBalance(address, balance, unconfirmed, used) {
+export function changeBalance(address, balance, used) {
   return {
     type: CHANGE_BALANCE,
     address,
     balance,
-    unconfirmed,
     used,
   };
 }
@@ -292,7 +290,7 @@ export function changeBalance(address, balance, unconfirmed, used) {
 /* ******************* Show / hide SEND ***************************** */
 /**
  * Show the Send container
- * @param  {string} address 'bc1q..'
+ * @param  {string} address 't1..'
  *
  * @return {object} An action object with a type of SHOW_SEND
  */
@@ -437,7 +435,7 @@ export function unlockWalletError(error) {
 /**
  * Store the price of each coin per currency
  *
- * @param  {object} rates example: { BTC: { usd: 94000.5, eur: 81000.25 } }
+ * @param  {object} rates example: { ZEC: { usd: 45.5, eur: 39.25 } }
  * @return {object} An action object with a type of SET_EXCHANGE_RATES and the rates
  */
 export function setExchangeRates(rates) {

@@ -13,7 +13,7 @@ const Div = styled.div`
   margin-top: 22px;
 `;
 
-// one line each for amount, from, to and fee; full addresses wrap on narrow screens
+// one line each for amount, from, to, change and fee; full addresses wrap on narrow screens
 const Msg = styled.div`
   white-space: pre-line;
   overflow-wrap: anywhere;

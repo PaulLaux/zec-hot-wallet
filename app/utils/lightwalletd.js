@@ -130,9 +130,9 @@ export function connect({ lwd, chain }) {
         height: Number(u[5]?.[0] ?? 0),
       }));
     },
-    /** Whether `address` has a transaction in blocks 1 to `tip` (stops at the first: the replies are whole txs) */
-    async used(address, tip) {
-      const range = [[1, [[1, 1]]], [2, [[1, tip]]]]; // start and end BlockID
+    /** Whether `address` has a transaction (stops at the first: the replies are whole txs) */
+    async used(address) {
+      const range = [[1, [[1, 1]]]]; // from block 1; no end: to the tip
       for await (const _ of call('GetTaddressTransactions', [[1, address], [2, range]])) return true;
       return false;
     },

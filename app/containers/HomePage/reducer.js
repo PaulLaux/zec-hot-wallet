@@ -74,10 +74,10 @@ const initialState = {
   isConfirmed: false, // if true then we have a valid keystore
 
   keystore: false,
-  chain: false, // the addresses shown are of this chain: a key of chains in utils/bitcoin.js
-  addressList: false, // { address1: { balance: satsString / false, unconfirmed: satsString, used: boolean, change: true / absent }, ... }
+  chain: false, // the addresses shown are of this chain: a key of chains in utils/zcash.js
+  addressList: false, // { address1: { balance: zatsString / false, used: boolean, change: true / absent }, ... }
 
-  exchangeRates: {}, // price of each coin: { BTC: { usd: 94000.5, eur: 81000.25 }, ... }
+  exchangeRates: {}, // price of each coin: { ZEC: { usd: 45.5, eur: 39.25 } }
   convertTo: 'usd', // currency shown under the balances, or 'none'
 
   addressListLoading: false, // for addressList loading and error
@@ -145,8 +145,8 @@ export default createReducer(initialState, (builder) => builder
     const row = s.addressList && s.addressList[a.address];
     if (!row) return;
     // an empty change address stays empty (wallets never reuse them): no longer shown, nor checked
-    if (row.change && a.balance === '0' && a.unconfirmed === '0') delete s.addressList[a.address];
-    else Object.assign(row, { balance: a.balance, unconfirmed: a.unconfirmed, used: a.used });
+    if (row.change && a.balance === '0') delete s.addressList[a.address];
+    else Object.assign(row, { balance: a.balance, used: row.used || a.used });
   })
 
   .addCase(SHOW_SEND, (s) => { s.isShowSend = true; })

@@ -57,14 +57,9 @@ const makeSelectLocked = () => createSelector(
   (substate) => substate.locked
 );
 
-const makeSelectFeeSpeed = () => createSelector(
+const makeSelectUnsignedTx = () => createSelector(
   selectSendDomain,
-  (substate) => substate.feeSpeed
-);
-
-const makeSelectPsbt = () => createSelector(
-  selectSendDomain,
-  (substate) => substate.psbt
+  (substate) => substate.unsignedTx
 );
 
 const makeSelectIsSendConfirmationLocked = () => createSelector(
@@ -84,8 +79,7 @@ export {
   makeSelectConfirmationLoading,
   makeSelectConfirmationError,
   makeSelectConfirmationMsg,
-  makeSelectFeeSpeed,
-  makeSelectPsbt,
+  makeSelectUnsignedTx,
 
   makeSelectIsSendConfirmationLocked,
 

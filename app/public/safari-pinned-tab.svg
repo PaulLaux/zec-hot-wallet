@@ -4,9 +4,9 @@
     <!-- the milled edge: 72 ridges, each ridge and gap 1/144 of the circumference -->
     <circle cx="50" cy="50" r="47" stroke-width="6" stroke-dasharray="2.0508"/>
   </g>
-  <!-- the Bitcoin sign, tilted like the Bitcoin logo -->
-  <g fill="#000" transform="translate(50 50) rotate(14) scale(.86) translate(-50 -50)">
-    <path fill-rule="evenodd" d="M30 30H55C62.5 30 66 34 66 39.5C66 43.5 63.8 46.3 60.5 47.3C64.8 48.3 68 51.6 68 56.5C68 63.5 63.5 70 55.5 70H30V65.5H35V34.5H30ZM42 37H53.5C56.5 37 58 38.6 58 41C58 43.4 56.5 45 53.5 45H42ZM42 52H55C58.4 52 60 54 60 57C60 60 58.4 63 55 63H42Z"/>
-    <path d="M38 22H43V31H38ZM47 22H52V31H47ZM38 69H43V78H38ZM47 69H52V78H47Z"/>
+  <!-- the Zcash sign: a Z with a stem above and below -->
+  <g fill="#000" transform="translate(50 50) scale(.86) translate(-50 -50)">
+    <path d="M32 30H68V37.5L43 62.5H68V70H32V62.5L57 37.5H32Z"/>
+    <path d="M47.5 21H52.5V31H47.5ZM47.5 69H52.5V79H47.5Z"/>
   </g>
 </svg>

@@ -32,7 +32,7 @@ jobs:
         with:
           path: build
 
-  # Publish the tested build of master and v* tags to GitHub Pages: https://btc.hot-wallet.org
+  # Publish the tested build of master and v* tags to GitHub Pages: https://zec.hot-wallet.org
   deploy:
     needs: ci
     if: github.event_name == 'push'

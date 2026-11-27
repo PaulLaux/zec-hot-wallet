@@ -25,7 +25,7 @@ function Logo() {
   return (
     <Div>
       <Img alt="logo" src={walletLogo} />
-      BTC Hot Wallet
+      ZEC Hot Wallet
     </Div>
   );
 }

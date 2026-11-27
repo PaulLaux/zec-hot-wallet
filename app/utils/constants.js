@@ -16,7 +16,7 @@ export const defaultNetwork = 'Zcash Testnet';
 export const localStorageKey = 'zec-wallet';
 
 // addresses:
-export const github = 'https://github.com/PaulLaux/btc-hot-wallet';
+export const github = 'https://github.com/PaulLaux/zec-hot-wallet';
 
 // APIs:
 // The CoinGecko ID of each coin (see chains in utils/zcash.js)

@@ -19,6 +19,19 @@ const Msg = styled.div`
   overflow-wrap: anywhere;
 `;
 
+const Address = styled.span`
+  color: #0050b3;
+`;
+
+// Amounts in ZEC, t-addresses (t1, t3, tm, t2) and TEX addresses in the message
+const parts = /(\d+(?:\.\d+)? ZEC|\bt[1-3m][1-9A-HJ-NP-Za-km-z]{33}\b|\btex(?:test)?1[02-9ac-hj-np-z]+)/;
+
+// The message with amounts in bold and addresses coloured: split() puts the matches at odd indices
+const highlight = (msg) => msg.split(parts).map((s, i) => {
+  if (i % 2 === 0) return s;
+  return s.endsWith(' ZEC') ? <b key={i}>{s}</b> : <Address key={i}>{s}</Address>;
+});
+
 
 function SendConfirmationView(props) {
   const {
@@ -64,7 +77,7 @@ function SendConfirmationView(props) {
       <Div>
         <Alert
           title="Check the transaction before sending"
-          description={<Msg>{confirmationMsg}</Msg>}
+          description={<Msg>{highlight(confirmationMsg)}</Msg>}
           type="info"
         />
         <br />

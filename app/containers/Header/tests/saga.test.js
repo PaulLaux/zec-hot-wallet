@@ -60,7 +60,7 @@ describe('on Zcash Testnet', () => {
     const { action } = confirmWith('0.0009').payload;
     expect(action.type).toBe(CONFIRM_SEND_TRANSACTION_SUCCESS);
     expect(action.msg).toBe([
-      'Send 0.0009 ZEC on Zcash Testnet', `From: ${from}`, `To: ${to}`, '', `Change: 0.00008 ZEC to ${from}`,
+      'Send 0.0009 ZEC on Zcash Testnet', `From: ${from}`, `To: ${to}`, '', `Change: 0.00008 ZEC to ${from}`, '',
       'Fee: 0.00002 ZEC (2000 zats, 1 coin spent)', 'Transparent: the amount and both addresses are public.',
     ].join('\n'));
     expect(action.unsignedTx).toEqual(buildTx(coins, from, to, 90000n, tip, 'test').tx);

@@ -213,7 +213,7 @@ export function* confirmSendTransaction() {
       // a TEX address (ZIP-320) is a t-address that asks for transparent funds only: show the t-address paid
       ...(to === payment.address ? [] : [`TEX address: pays ${payment.address}, it accepts transparent funds only`]),
       '', // a blank line between where the amount goes and the change and fee
-      ...(change ? [`Change: ${fromZats(change.value)} ${coin} to ${change.address}`] : []),
+      ...(change ? [`Change: ${fromZats(change.value)} ${coin} to ${change.address}`, ''] : []), // and a blank line before the fee
       `Fee: ${fromZats(fee)} ${coin} (${fee} zats, ${inputs} ${inputs === 1 ? 'coin' : 'coins'} spent)`,
       'Transparent: the amount and both addresses are public.',
     ].join('\n');

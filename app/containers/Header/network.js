@@ -6,13 +6,13 @@ const Network = {
     group: 'Zcash',
     chain: 'main',
     lwd: process.env.MAINNET_LWD || 'https://zcash-mainnet.chainsafe.dev',
-    tx_explorer: 'https://mainnet.zcashexplorer.app/transactions/',
+    tx_explorer: 'https://zecblock.com/tx/',
   },
   'Zcash Testnet': {
     group: 'Zcash',
     chain: 'test',
     lwd: process.env.TESTNET_LWD || 'https://zcash-testnet.chainsafe.dev',
-    tx_explorer: 'https://testnet.zcashexplorer.app/transactions/',
+    tx_explorer: 'https://testnet.zecblock.com/tx/',
   },
   Offline: { group: 'Other', tx_explorer: null },
 };

@@ -16,7 +16,7 @@ Background: the Zcash version of [BTC Hot Wallet](https://btc.hot-wallet.org) an
 - Fee: the ZIP-317 conventional fee, 1000 zats times the larger of the number of inputs and outputs, at least 2000 zats
 - Change goes back to the sending address, or to the fee when it is below 54 zats (dust)
 - Restoring a seed finds the receive and change addresses it used before: it checks until 20 unused addresses follow the last used one (the BIP-44 gap limit, as in Ledger Live). Change addresses are listed with a "change" tag, and hidden once empty
-- Balances count mined transactions only: incoming coins and change show after the next block (about 25 seconds); balances are checked every minute
+- Balances count mined transactions only: incoming coins and change show after the next block (about 25 seconds), and a send's coins are not spent again until then; balances are checked every minute
 - Locks itself 15 minutes after unlocking
 - Content Security Policy: the page runs only its own scripts and connects only to its lightwalletd proxies and CoinGecko
 - Networks: Zcash, Zcash Testnet or offline
@@ -44,7 +44,7 @@ Requires Node.js 20.19+ or 22.12+.
 
 ### Deploy
 
-GitHub Actions (`.github/workflows/ci.yml`) lints, tests and builds every push and pull request. Pushes to `master` and `v*` tags are published to GitHub Pages at https://zec.hot-wallet.org: the repository's Pages settings use GitHub Actions as the source and `zec.hot-wallet.org` as the custom domain (`app/public/CNAME` names it too, though Actions deploys go by the setting).
+GitHub Actions (`.github/workflows/ci.yml`) lints, tests and builds pull requests and pushes to `master` and `v*` tags; the pushes are also published to GitHub Pages at https://zec.hot-wallet.org: the repository's Pages settings use GitHub Actions as the source and `zec.hot-wallet.org` as the custom domain (`app/public/CNAME` names it too, though Actions deploys go by the setting).
 
 Built with [@noble/curves](https://github.com/paulmillr/noble-curves) (secp256k1) and [@noble/hashes](https://github.com/paulmillr/noble-hashes) (BLAKE2b, SHA-256, RIPEMD-160), [@scure/base](https://github.com/paulmillr/scure-base) (Base58Check, Bech32m), [@scure/bip32](https://github.com/paulmillr/scure-bip32) and [@scure/bip39](https://github.com/paulmillr/scure-bip39), [react-boilerplate](https://github.com/react-boilerplate/react-boilerplate) (React, Redux, Redux-Saga, Reselect), [Ant Design](https://github.com/ant-design/ant-design) and [Vite](https://vite.dev). No Zcash library and no WebAssembly: the transparent parts of Zcash are written by hand and checked against the zcash-test-vectors.
 

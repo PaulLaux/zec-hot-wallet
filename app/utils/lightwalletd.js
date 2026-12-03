@@ -7,6 +7,9 @@ import { concatBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 
 const SERVICE = 'cash.z.wallet.sdk.rpc.CompactTxStreamer';
 const TIMEOUT = 15000; // ms for a whole call
+const MAX_FRAME = 16 << 20; // bytes: a block is at most 2 MB, replies are far smaller
+// The node already has the transaction (Zebra: in the mempool or mined; zcashd: mined): a resend after a timeout
+const KNOWN = /already exists in mempool|was committed to the best chain|already in block chain/;
 
 /* ********** protobuf: a message is a list of [field number, value]; a value is an unsigned integer (wire type 0),
  * bytes, a string or a nested message (wire type 2) ********** */
@@ -61,6 +64,7 @@ async function* frames(body) {
     for (;;) {
       while (buf.length >= 5) {
         const size = new DataView(buf.buffer, buf.byteOffset).getUint32(1);
+        if (size > MAX_FRAME) throw new Error('gRPC-web reply too large');
         if (buf.length < 5 + size) break;
         yield { trailer: buf[0] & 0x80, data: buf.slice(5, 5 + size) };
         buf = buf.subarray(5 + size);
@@ -102,7 +106,8 @@ export function connect({ lwd, chain }) {
     throw new Error(`${method}: no gRPC status in the reply`); // headers only: the proxy hides them from the page
   }
   const one = async (method, request) => {
-    const replies = await Array.fromAsync(call(method, request));
+    const replies = [];
+    for await (const reply of call(method, request)) if (replies.push(reply) > 1) break; // more is an error anyway
     if (replies.length !== 1) throw new Error(`${method}: ${replies.length} replies`);
     return replies[0];
   };
@@ -136,10 +141,11 @@ export function connect({ lwd, chain }) {
       for await (const _ of call('GetTaddressTransactions', [[1, address], [2, range]])) return true;
       return false;
     },
-    /** Broadcast a signed transaction (hex); throws with the node's error */
+    /** Broadcast a signed transaction (hex); throws with the node's error, unless the node already has it */
     async send(txHex) {
       const reply = await one('SendTransaction', [[1, hex.decode(txHex)]]);
-      if (reply[1]?.[0]) throw new Error(`Rejected: ${text(reply[2]?.[0])}`);
+      const error = text(reply[2]?.[0]);
+      if (reply[1]?.[0] && !KNOWN.test(error)) throw new Error(`Rejected: ${error}`);
     },
   };
 }

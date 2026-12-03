@@ -75,11 +75,24 @@ describe('lightwalletd', () => {
     await expect(testnet.send('00')).resolves.toBeUndefined();
   });
 
+  it('takes a resend of a transaction the node has as sent, not a conflicting one (Zebra\'s replies)', async () => {
+    const reply = (error) => concatBytes(frame(0, encode([[1, 1], [2, error]])), ok);
+    stubFetch(reply('transaction already exists in mempool'));
+    await expect(testnet.send('00')).resolves.toBeUndefined();
+    stubFetch(reply('any transaction with the same effects will be rejected from the mempool until a chain reset: transaction was committed to the best chain'));
+    await expect(testnet.send('00')).resolves.toBeUndefined();
+    const conflict = 'transaction rejected because another transaction in the mempool has already spent some of its inputs';
+    stubFetch(reply(conflict));
+    await expect(testnet.send('00')).rejects.toThrow(`Rejected: ${conflict}`);
+  });
+
   it('fails without a gRPC status, on a truncated reply and on an HTTP error', async () => {
     stubFetch(frame(0, encode([])));
     await expect(testnet.send('00')).rejects.toThrow('SendTransaction: no gRPC status');
     stubFetch(ok.subarray(0, 10));
     await expect(testnet.send('00')).rejects.toThrow('Truncated gRPC-web reply');
+    stubFetch(Uint8Array.of(0, 2, 0, 0, 0)); // a 32 MB frame
+    await expect(testnet.send('00')).rejects.toThrow('gRPC-web reply too large');
     stubFetch(frame(0x80, new TextEncoder().encode('grpc-status: 14\r\n')));
     await expect(testnet.send('00')).rejects.toThrow('SendTransaction: gRPC status 14');
     vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));

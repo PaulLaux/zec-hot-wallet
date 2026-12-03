@@ -71,8 +71,9 @@ import Network from './network';
 
 // lightwalletd client of the connected network (utils/lightwalletd.js), null when offline
 let net = null;
-// coins ('<txid>:<index>') spent by this tab's sends: not spent again while the proxy still lists them (until mined)
-const pending = new Set();
+// coins ('<txid>:<index>') spent by this tab's sends, per chain, with the send's expiry height: not spent again while
+// the proxy still lists them (until mined), unless the send expired (never mined: they can be spent again)
+const pending = { main: new Map(), test: new Map() };
 const outpoint = (coin) => `${coin.txid}:${coin.index}`;
 // networks checked for used addresses in this session, per wallet: '<vault salt> <network name>'
 const scanned = new Set();
@@ -202,8 +203,10 @@ export function* confirmSendTransaction() {
     outputScript(to, chain); // throws for shielded, unified and other networks' addresses
 
     const [coins, tip] = yield all([call([net, net.utxos], [from]), call([net, net.info])]);
+    const spent = pending[chain];
+    for (const [coin, expiry] of spent) if (tip.height >= expiry) spent.delete(coin); // no longer valid in the next block
     const { tx, outputs: [payment, change], fee, inputs } = buildTx(
-      coins.filter((coin) => !pending.has(outpoint(coin))), from, to, zats, tip, chain
+      coins.filter((coin) => !spent.has(outpoint(coin))), from, to, zats, tip, chain
     );
     const { coin } = chains[chain];
     const msg = [
@@ -247,7 +250,7 @@ export function* SendTransaction() {
     const key = keyFor(keystore, yield call(openVault, keystore, password), chain, from);
     const tx = signTx(unsignedTx, key, chain);
     yield call([net, net.send], tx.hex);
-    unsignedTx.inputs.forEach((coin) => pending.add(outpoint(coin)));
+    unsignedTx.inputs.forEach((coin) => pending[chain].set(outpoint(coin), unsignedTx.expiry));
 
     yield put(sendTransactionSuccess(tx.id));
   } catch (err) {

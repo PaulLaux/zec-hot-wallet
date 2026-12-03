@@ -45,11 +45,11 @@ describe('on Zcash Testnet', () => {
   let shown;
   beforeAll(() => { shown = run(loadNetwork({ networkName: 'Zcash Testnet' }), keystore, tip, undefined, undefined, null); });
   // the effect after feeding the coins and the tip to a confirmation
-  const confirmWith = (amount, toAddress = to, coinList = coins) => {
+  const confirmWith = (amount, toAddress = to, coinList = coins, at = tip) => {
     const gen = confirmSendTransaction();
     const fetches = run(gen, from, amount, toAddress, 'Zcash Testnet');
     expect(fetches.payload.map((effect) => effect.payload.args)).toEqual([[[from]], []]); // the coins of from, the tip
-    return gen.next([coinList, tip]).value;
+    return gen.next([coinList, at]).value;
   };
 
   it('shows the addresses of the test chain', () => {
@@ -94,6 +94,9 @@ describe('on Zcash Testnet', () => {
     expect(confirmWith('0.0012').payload.action.error).toBe('Not enough funds for the amount and the fee');
     expect(confirmWith('0.0012', to, [...coins, ...coinsOf(from, [200000], 9)]).payload.action.unsignedTx.inputs[0].txid)
       .toBe('9'.padStart(64, 'a'));
+    // still listed at the send's expiry height: never mined, offered again
+    expect(confirmWith('0.0012', to, coins, { ...tip, height: tip.height + 119 }).payload.action.error).toBe('Not enough funds for the amount and the fee');
+    expect(confirmWith('0.0012', to, coins, { ...tip, height: tip.height + 120 }).payload.action.unsignedTx.inputs).toHaveLength(2);
   });
 
   it('signs for a change address of the wallet', () => {

@@ -37,7 +37,7 @@ function GenerateWalletModal(props) {
     >
       <Alert
         title={<b>The seed is impossible to recover if lost</b>}
-        description={<b>Copy the generated seed to a safe location. It also works in other wallets such as Sparrow <SeedPaths /><br />
+        description={<b>Copy the generated seed to a safe location. It also works in other wallets such as Zingo, Ledger Live or Zashi <SeedPaths /><br />
                         Recover lost password using the seed.</b>}
         type="warning"
         showIcon

@@ -209,7 +209,10 @@ export function* confirmSendTransaction() {
     const msg = [
       `Send ${fromZats(payment.value)} ${coin} on ${networkName}`,
       `From: ${from}`,
-      `To: ${to}${to === payment.address ? '' : ` (${payment.address})`}`, // a TEX address: its t-address
+      `To: ${to}`,
+      // a TEX address (ZIP-320) is a t-address that asks for transparent funds only: show the t-address paid
+      ...(to === payment.address ? [] : [`TEX address: pays ${payment.address}, it accepts transparent funds only`]),
+      '', // a blank line between where the amount goes and the change and fee
       ...(change ? [`Change: ${fromZats(change.value)} ${coin} to ${change.address}`] : []),
       `Fee: ${fromZats(fee)} ${coin} (${fee} zats, ${inputs} ${inputs === 1 ? 'coin' : 'coins'} spent)`,
       'Transparent: the amount and both addresses are public.',

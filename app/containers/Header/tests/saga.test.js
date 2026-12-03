@@ -60,7 +60,7 @@ describe('on Zcash Testnet', () => {
     const { action } = confirmWith('0.0009').payload;
     expect(action.type).toBe(CONFIRM_SEND_TRANSACTION_SUCCESS);
     expect(action.msg).toBe([
-      'Send 0.0009 ZEC on Zcash Testnet', `From: ${from}`, `To: ${to}`, `Change: 0.00008 ZEC to ${from}`,
+      'Send 0.0009 ZEC on Zcash Testnet', `From: ${from}`, `To: ${to}`, '', `Change: 0.00008 ZEC to ${from}`,
       'Fee: 0.00002 ZEC (2000 zats, 1 coin spent)', 'Transparent: the amount and both addresses are public.',
     ].join('\n'));
     expect(action.unsignedTx).toEqual(buildTx(coins, from, to, 90000n, tip, 'test').tx);
@@ -69,7 +69,9 @@ describe('on Zcash Testnet', () => {
   it('shows a TEX address with its t-address, and no change when nothing is left', () => {
     const tex = bech32m.encode('textest', bech32m.toWords(outputScript(to, 'test').subarray(3, 23)));
     const lines = confirmWith('0.00128', tex).payload.action.msg.split('\n');
-    expect(lines.slice(2, 4)).toEqual([`To: ${tex} (${to})`, 'Fee: 0.00002 ZEC (2000 zats, 2 coins spent)']);
+    expect(lines.slice(2, 6)).toEqual([
+      `To: ${tex}`, `TEX address: pays ${to}, it accepts transparent funds only`, '', 'Fee: 0.00002 ZEC (2000 zats, 2 coins spent)',
+    ]);
   });
 
   it('refuses shielded, unified and other networks\' addresses before fetching anything', () => {
